@@ -90,23 +90,22 @@ function copiedParts(chips: readonly HTMLElement[], range: Range, selection: Sel
 	// An end inside a chip (a selection started on its words) moves to the chip's edge: a hidden chip's words are no
 	// place to read from.
 	const inside = chips.some((chip) => chip.contains(range.startContainer) || chip.contains(range.endContainer));
+	const read = inside ? widened(range, chips) : range.cloneRange();
 	const scrolled = scrollsAround(chips);
 	// Fresh for each copy: text that happens to hold a marker's characters is never read as a chip.
 	const key = crypto.randomUUID().slice(0, 8);
 	const putBack: (() => void)[] = [];
 	let text: string;
 	try {
-		if (inside) {
-			const wide = widened(range, chips);
-			selection.removeAllRanges();
-			selection.addRange(wide);
-		}
 		for (const [at, chip] of chips.entries()) putBack.push(standAside(chip, `\uE000${key}:${at}\uE001`));
+		// Selected only now: Chromium leaves out the end of a selection whose nodes changed since it was set.
+		selection.removeAllRanges();
+		selection.addRange(read);
 		text = selection.toString();
 	} finally {
 		for (const back of putBack) back();
 		for (const [element, [top, left]] of scrolled) element.scrollTo({ top, left, behavior: "instant" });
-		if (inside && anchorNode !== null && focusNode !== null)
+		if (anchorNode !== null && focusNode !== null)
 			selection.setBaseAndExtent(anchorNode, anchorOffset, focusNode, focusOffset);
 	}
 	const parts: (string | CopiedChip)[] = [];

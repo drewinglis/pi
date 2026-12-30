@@ -72,7 +72,7 @@ describe("a person's message as Markdown", () => {
 		const typed = "<details>hi</details> <!-- note --> a < b";
 		const row = await said(() => [typed]);
 		assert.deepEqual(texts(row, "p"), [typed]);
-		assert.equal(row.querySelector("details"), null);
+		assert.ok(row.querySelector("details") === null);
 	});
 
 	it("draws a mention's chip at its stored place inside a mark, a list and a table, the same words typed as words", async () => {
@@ -124,6 +124,6 @@ describe("a person's message as Markdown", () => {
 	it("keeps a path in a code span as code", async () => {
 		const row = await said(() => ["look at `/etc/hosts`"]);
 		assert.deepEqual(texts(row, "p code"), ["/etc/hosts"]);
-		assert.equal(row.querySelector("[data-mention-type]"), null);
+		assert.ok(row.querySelector("[data-mention-type]") === null);
 	});
 });
