@@ -352,6 +352,22 @@ describe("the transcript on a page", { skip: BROWSER_SKIP }, () => {
 				);
 			});
 
+			it("keeps a message's time beside the last line of its Markdown", async () => {
+				const session = await w.session("Time beside");
+				await w.writer(session, (probe) => probe.say({ from: w.reader, text: "**Ship** it" }, context));
+				await w.show(session);
+				await w.shows('[data-transcript-user="own"] strong');
+				const beside = await read<{ readonly last: number; readonly time: number }>(
+					w,
+					`(() => {
+						const message = document.querySelector('[data-transcript-user="own"]');
+						const bottom = (selector) => message.querySelector(selector).getBoundingClientRect().bottom;
+						return { last: bottom("p"), time: bottom("time") };
+					})()`,
+				);
+				assert.ok(beside.time <= beside.last, `the time ends at ${beside.time}, the line at ${beside.last}`);
+			});
+
 			// Ramiz's 0aadb2233 and c6fedb0e8 (p3), ERNDL-1485: who sent a message is the input entry's author.
 			// One run: the phone's is in component tests (`transcript-view.component.test.tsx`); here the names by the real
 			// people list.

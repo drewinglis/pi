@@ -11,13 +11,14 @@ import type { MentionWhere } from "@earendil-works/pi-roam/v1/mentions";
 import { ChatEntry } from "@earendil-works/pi-roam/v1/sessions";
 import { type EntryRecord, useComponent } from "@earendil-works/pi-roam/v1/web";
 import { Fragment, type ReactNode, use, useCallback, useMemo } from "react";
+import markdown from "../answer-markdown.module.css";
 import { AnswerMarkdown } from "../answer-markdown.tsx";
 import { imagesOf, type ShownMention, saidOf, sentAtOf, textOf } from "../content.ts";
 import { MessageFoot, type MessageFootProps, SenderLine } from "../contract.web.ts";
-import { MentionChipView } from "../mention-chip.tsx";
 import { useMessageLabels } from "../message-labels.ts";
 import { useMessageTime } from "../message-time.ts";
 import { messageParts, plainText, type QuotedLine } from "../quote-text.ts";
+import { SaidMarkdown, SaidWords } from "../said-markdown.tsx";
 import { type Sender, SendersContext, senderOf } from "../senders.ts";
 import { TranscriptContext } from "../transcript-context.ts";
 import { Images } from "./images.tsx";
@@ -136,7 +137,7 @@ export function UserMessage(props: {
 				</Message.Text>
 			) : (
 				<Message.Text
-					className={styles.saidText}
+					className={`${styles.saidText} ${markdown.markdown}`}
 					ref={expand === undefined ? undefined : textRef}
 					showLessLabel={labels.showLess}
 					showMoreLabel={labels.showMore}
@@ -225,8 +226,8 @@ function AgentText({ text }: { readonly text: string }) {
 }
 
 /**
- * What a message said, as its bubble shows it: its own words as written (line breaks and spaces kept) with its mentions
- * as chips at their stored places, its quotes as references to what it answers, in plain text cut to two lines
+ * What a message said, as its bubble shows it: its own words as Markdown (line breaks kept) with its mentions as chips
+ * at their stored places, its quotes as references to what it answers, in plain text cut to two lines
  * (`Message.Quote`), not whole; a quote holding a mention shows its lines as written with the chip. The text sent
  * keeps them whole. Every run is cut from the said text by place, so the chips' words, as read aloud, are the said
  * text's (`@<label>`; a copy: `mention-copy.ts`).
@@ -241,20 +242,12 @@ function SaidText({ text, mentions }: { readonly text: string; readonly mentions
 				: { workspace: shared.session, session: shared.session, conversation: shared.conversation },
 		[shared],
 	);
-	// A run of the said text from `at`, its mentions drawn (none outside a transcript: no place to open them from).
-	const run = (words: string, at: number): ReactNode =>
-		where === undefined || mentions.length === 0 ? (
-			words
-		) : (
-			<WithMentions at={at} mentions={mentions} text={words} where={where} />
-		);
-	if (!parts.some((part) => part.kind === "quote")) return <p className={styles.said}>{run(text, 0)}</p>;
+	// Markdown draws nothing for blank words, which hold the height of words to come.
+	if (text.trim() === "") return <p className={styles.said}>{text}</p>;
 	return parts.map((part, index) =>
 		part.kind === "text" ? (
 			// biome-ignore lint/suspicious/noArrayIndexKey: a message's parts do not change.
-			<p className={styles.said} key={index}>
-				{run(part.text, part.at)}
-			</p>
+			<SaidMarkdown at={part.at} key={index} mentions={mentions} text={part.text} where={where} />
 		) : (
 			// biome-ignore lint/suspicious/noArrayIndexKey: a message's parts do not change.
 			<Message.Quote data-transcript-quoted="" key={index}>
@@ -263,7 +256,7 @@ function SaidText({ text, mentions }: { readonly text: string; readonly mentions
 							// biome-ignore lint/suspicious/noArrayIndexKey: a quote's lines do not change.
 							<Fragment key={at}>
 								{at === 0 ? null : "\n"}
-								{run(line.text, line.at)}
+								<SaidWords at={line.at} mentions={mentions} text={line.text} where={where} />
 							</Fragment>
 						))
 					: plainText(part.text)}
@@ -275,39 +268,4 @@ function SaidText({ text, mentions }: { readonly text: string; readonly mentions
 /** Whether `mention`'s place lies in one of a quote's `lines`. */
 function inQuote(mention: ShownMention, lines: readonly QuotedLine[]): boolean {
 	return lines.some((line) => mention.at >= line.at && mention.end <= line.at + line.text.length);
-}
-
-/**
- * `text` (a run of the said text from `at`) with each mention whose words lie in it drawn as its chip: a mention whose
- * stored place no longer holds its words (`@<label>`) stays words.
- */
-function WithMentions(props: {
-	readonly text: string;
-	readonly at: number;
-	readonly mentions: readonly ShownMention[];
-	readonly where: MentionWhere;
-}) {
-	const { text, at, mentions, where } = props;
-	const drawn: ReactNode[] = [];
-	let from = 0;
-	for (const mention of mentions) {
-		const start = mention.at - at;
-		const end = mention.end - at;
-		if (start < from || end > text.length || text.slice(start, end) !== `@${mention.label}`) continue;
-		if (start > from) drawn.push(text.slice(from, start));
-		drawn.push(
-			<MentionChipView
-				key={mention.at}
-				label={mention.label}
-				outcome={mention.outcome}
-				place="transcript"
-				subject={mention.subject}
-				type={mention.type}
-				where={where}
-			/>,
-		);
-		from = end;
-	}
-	if (from < text.length) drawn.push(text.slice(from));
-	return drawn;
 }

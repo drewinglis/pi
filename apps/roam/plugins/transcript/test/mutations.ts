@@ -389,8 +389,8 @@ const MUTATIONS: readonly Mutation[] = [
 	{
 		rule: "a message's quotes show as short references",
 		file: `${T}/rows/user-row.tsx`,
-		find: 'if (!parts.some((part) => part.kind === "quote")) return',
-		replace: "if (true) return",
+		find: 'part.kind === "text" ? (',
+		replace: "true ? (",
 		tests: TRANSCRIPT_COMPONENT,
 		fails: "the quote in plain text",
 	},

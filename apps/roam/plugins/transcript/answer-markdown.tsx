@@ -41,9 +41,7 @@ import { ANSWER_TAGS } from "./rows.ts";
  * `<details>`).
  */
 export function AnswerMarkdown({ text, writing = false }: { readonly text: string; readonly writing?: boolean }) {
-	const href = useLinkHref();
-	// A new transform draws every block again: only when the host's link base changes.
-	const urlTransform = useCallback<UrlTransform>((url, kind, address) => addressOf(url, kind, address, href), [href]);
+	const urlTransform = useTranscriptLinks();
 	return (
 		<div className={styles.markdown} data-transcript-markdown="">
 			{/* While written, no text: every code span would draw again per delta for folders a press can wait for. */}
@@ -79,6 +77,13 @@ function useAsWritten(): boolean {
 
 type LinkHref = (path: string) => string;
 
+/** The addresses the transcript's Markdown links: web and mail ones, this Pi's own under the host's link base. */
+export function useTranscriptLinks(): UrlTransform {
+	const href = useLinkHref();
+	// A new transform draws every block again: only when the host's link base changes.
+	return useCallback<UrlTransform>((url, kind, address) => addressOf(url, kind, address, href), [href]);
+}
+
 function addressOf(_url: string, _kind: "link" | "image", address: string | null, href: LinkHref): string | null {
 	// Only a web or mail address links; a `file:` link stays its words (an answer's paths are its code spans').
 	return address === null ? null : linked(address, href);
@@ -98,11 +103,10 @@ const LEVEL = { 1: 2, 2: 3, 3: 4, 4: 5, 5: 6, 6: 6 } as const;
 
 const SIZE = { 1: 4, 2: 5, 3: 6, 4: 6, 5: 6, 6: 6 } as const;
 
-function AnswerHeading({ depth, children }: MarkdownHeadingProps) {
-	const drawnChildren = useChips(children);
+function TranscriptHeading({ depth, children }: MarkdownHeadingProps) {
 	return (
 		<Heading level={LEVEL[depth]} size={SIZE[depth]} dir="auto">
-			{drawnChildren}
+			{children}
 		</Heading>
 	);
 }
@@ -139,10 +143,27 @@ function AnswerFileReference({ place, path }: MarkdownFileReferenceProps) {
 
 const NOT_FOLLOWED = () => () => {};
 
-function withChips<Props extends MarkdownContentProps>(Part: ComponentType<Props>): ComponentType<Props> {
-	return function WithChips(props: Props) {
-		const children = useChips(props.children);
-		return <Part {...props}>{children}</Part>;
+/** The parts that hold text, their children drawn by `useDrawn` (a hook, always the same one). */
+export function textParts(useDrawn: (children: ReactNode) => ReactNode): Partial<MarkdownComponents> {
+	function drawing<Props extends MarkdownContentProps>(Part: ComponentType<Props>): ComponentType<Props> {
+		return function Drawing(props: Props) {
+			const children = useDrawn(props.children);
+			return <Part {...props}>{children}</Part>;
+		};
+	}
+	return {
+		heading: drawing(TranscriptHeading),
+		paragraph: drawing(markdownComponents.paragraph),
+		listItem: drawing(markdownComponents.listItem),
+		tableCell: drawing(markdownComponents.tableCell),
+		strong: drawing(markdownComponents.strong),
+		emphasis: drawing(markdownComponents.emphasis),
+		strikethrough: drawing(markdownComponents.strikethrough),
+		subscript: drawing(markdownComponents.subscript),
+		superscript: drawing(markdownComponents.superscript),
+		underline: drawing(markdownComponents.underline),
+		highlight: drawing(markdownComponents.highlight),
+		small: drawing(markdownComponents.small),
 	};
 }
 
@@ -244,18 +265,7 @@ function drawRun(run: readonly TextPiece[], mentions: AnswerMentions, out: React
 /** What the answer draws differently from Elanor's defaults; a constant, so no block draws again for it. */
 const COMPONENTS: Partial<MarkdownComponents> = {
 	...imageLinks,
-	heading: AnswerHeading,
-	paragraph: withChips(markdownComponents.paragraph),
-	listItem: withChips(markdownComponents.listItem),
-	tableCell: withChips(markdownComponents.tableCell),
-	strong: withChips(markdownComponents.strong),
-	emphasis: withChips(markdownComponents.emphasis),
-	strikethrough: withChips(markdownComponents.strikethrough),
-	subscript: withChips(markdownComponents.subscript),
-	superscript: withChips(markdownComponents.superscript),
-	underline: withChips(markdownComponents.underline),
-	highlight: withChips(markdownComponents.highlight),
-	small: withChips(markdownComponents.small),
+	...textParts(useChips),
 	link: AnswerLink,
 	codeBlock: AnswerCodeBlock,
 	inlineCode: AnswerCode,

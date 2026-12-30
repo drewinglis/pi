@@ -37,7 +37,7 @@ it("renders committed replies and neutral request status even with the ask refus
 	await probe.foreign({ text: "Ordinary queued input", queued: true }, context);
 	world.show();
 	await world.page.screen.findByText("Agent sent a request");
-	await world.page.screen.findByText("Ordinary queued input");
+	await waitFor(() => assert.equal(userRows().at(-1)?.said, "Ordinary queued input"));
 	// The server has no request with that id. Wait out its refusal: the placeholder alone also shows while loading.
 	await world.page.loaded();
 	assert.ok(
@@ -417,14 +417,14 @@ describe("the transcript", () => {
 	// Astra, the c6fedb0e8 look: the code in a reply right after a quote showed as a second quote.
 	it("the code in a reply right after a quote is the author's own, not a second quote", async () => {
 		const w = await world();
-		const code = "```shell\n> logfile\n```";
-		await w.write.say({ from: w.reader, text: `> earlier suggestion\n${code}` }, context);
+		const code = "> logfile";
+		await w.write.say({ from: w.reader, text: `> earlier suggestion\n\`\`\`shell\n${code}\n\`\`\`` }, context);
 		w.show();
 		await present("[data-transcript-user] [data-transcript-quoted]");
 		assert.deepEqual(
 			{
 				quotes: [...document.querySelectorAll("[data-transcript-quoted]")].map((e) => e.textContent),
-				own: [...document.querySelectorAll("[data-transcript-user] p")].map((e) => e.textContent),
+				own: [...document.querySelectorAll("[data-transcript-user] pre code")].map((e) => e.textContent),
 			},
 			{ quotes: ["earlier suggestion"], own: [code] },
 			"one quote, the code the author's",
