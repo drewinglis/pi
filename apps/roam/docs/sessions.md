@@ -704,8 +704,9 @@ message take the text as sent. The expansions are placed after the said text; th
 the said text, block count and outcome. The feed empties the expansion blocks in place (a window of inputs carries none of a file's text; every
 block keeps its index), each saying what it held, never the text (`emptied`: a text's characters, or an image), so the
 composer's context figure counts what the model was sent; the user row draws a chip per stored mention from its place,
-never from the words. A person's words are drawn as Markdown (`said-markdown.tsx`), HTML as typed; a mention stands in
-the parsed text as a marker (`mention-places.ts`), and in code or a link it shows as its words.
+never from the words. A person's words are drawn as Markdown (`said-markdown.tsx`), HTML and link definitions
+as typed; a mention stands in the parsed text as a marker (`mention-places.ts`), and in code or a link it shows as its
+words.
 
 ### Who is here
 

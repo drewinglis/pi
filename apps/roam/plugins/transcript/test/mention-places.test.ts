@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { PartyMention } from "@earendil-works/pi-roam/v1/mentions";
 import type { ShownMention } from "../content.ts";
-import { markedAddress, markedRuns, markedWords, markMentions } from "../mention-places.ts";
+import { markedAddress, markedRuns, markedWords, markMentions, withoutDefinitions } from "../mention-places.ts";
 
 /** A mention of `label` at the `nth` place its words stand in `text`. */
 function placed(text: string, label: string, nth = 0): ShownMention {
@@ -53,6 +53,13 @@ describe("a message's mentions through Markdown", () => {
 		const leo = placed(text, "Leo");
 		const marked = markMentions(text, 0, [leo]);
 		assert.deepEqual(markedRuns(marked.text, marked.mentions), ["\uFFFD0\uFFFD ", leo]);
+	});
+
+	it("leave a link definition's marker out of what is read back", () => {
+		const text = "[error]: timeout";
+		const kept = withoutDefinitions(text);
+		assert.notEqual(kept, text);
+		assert.deepEqual(markedRuns(kept, []), [text]);
 	});
 
 	it("are their words in an address", () => {

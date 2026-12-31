@@ -27,7 +27,7 @@ import {
 import { textParts, useTranscriptLinks } from "./answer-markdown.tsx";
 import type { ShownMention } from "./content.ts";
 import { MentionChipView } from "./mention-chip.tsx";
-import { markedAddress, markedRuns, markedWords, markMentions } from "./mention-places.ts";
+import { markedAddress, markedRuns, markedWords, markMentions, withoutDefinitions } from "./mention-places.ts";
 
 /**
  * Draws `text` (a run of the said text from `at`) with its `mentions` as chips, opened from `where`. Its one element is
@@ -56,7 +56,7 @@ export function SaidMarkdown(props: {
 	);
 	return (
 		<PlacedContext value={placed}>
-			<Markdown breaks components={COMPONENTS} text={marked.text} urlTransform={urlTransform} />
+			<Markdown breaks components={COMPONENTS} text={withoutDefinitions(marked.text)} urlTransform={urlTransform} />
 		</PlacedContext>
 	);
 }
@@ -85,7 +85,6 @@ function usePlaced(children: ReactNode): ReactNode {
 
 /** `children` with the markers in their text as chips. Elanor keeps the last two words in a span of their own. */
 function drawn(children: ReactNode, placed: Placed): ReactNode {
-	if (placed.mentions.length === 0) return children;
 	return Children.map(children, (child) => {
 		if (typeof child === "string") return runsOf(child, placed);
 		if (isValidElement<{ readonly children?: ReactNode }>(child) && child.type === "span")

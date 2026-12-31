@@ -75,6 +75,33 @@ describe("a person's message as Markdown", () => {
 		assert.ok(row.querySelector("details") === null);
 	});
 
+	it("shows a line Markdown reads as a link definition as typed, also in a list, a quote and code", async () => {
+		const row = await said((leo) => [
+			"[error]: timeout\n[docs]: https://example.com/a\n\n[",
+			leo,
+			"]: hi\n\n- [warn]: slow\n\n> [^1]: note\n\n```\n[code]: as is\n```",
+		]);
+		assert.deepEqual(
+			{
+				paragraphs: texts(row, "p").map((text) => text?.trim()),
+				item: texts(row, "li"),
+				quote: texts(row, "blockquote").map((text) => text?.trim()),
+				block: texts(row, "pre code"),
+				links: [...row.querySelectorAll("a[href^='https:']")].map((link) => link.getAttribute("href")),
+				chips: row.querySelectorAll(CHIP).length,
+			},
+			{
+				paragraphs: ["[error]: timeout[docs]: https://example.com/a", "[@Leo]: hi"],
+				item: ["[warn]: slow"],
+				quote: ["[^1]: note"],
+				block: ["[code]: as is"],
+				links: ["https://example.com/a"],
+				chips: 1,
+			},
+		);
+		assert.doesNotMatch(row.textContent ?? "", /[\uFDD0-\uFDD2]/);
+	});
+
 	it("draws a mention's chip at its stored place inside a mark, a list and a table, the same words typed as words", async () => {
 		const row = await said((leo) => [
 			"@Leo typed, **",
